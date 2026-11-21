@@ -8,6 +8,7 @@ import { User } from '../../../users/models/user.model';
 import { TaskList } from '../task-list/task-list';
 import { HighlightDirective } from '../../../../shared/directives/highlight.directive';
 import { FavoritesService } from '../../../../core/services/favorites.service';
+import { RecentProjectsService } from '../../../../core/services/recent-projects.service';
 
 @Component({
   selector: 'app-project-card',
@@ -21,6 +22,7 @@ import { FavoritesService } from '../../../../core/services/favorites.service';
 export class ProjectCard {
   // Partie 3 : le service est injecté, pas créé ici
   favorites = inject(FavoritesService);
+  recentProjects = inject(RecentProjectsService);
 
   project = input.required<Project>();
   users = input<User[]>([]);
@@ -60,7 +62,13 @@ export class ProjectCard {
   });
 
   onSelect(): void {
-    this.selected.emit(this.project());
+    const project = this.project();
+
+    // Ajouter le projet aux derniers consultés
+    this.recentProjects.add(project);
+
+    // Envoyer le projet au composant parent
+    this.selected.emit(project);
   }
 
   // Bouton ★ / ☆ : toggle(project.id) du service

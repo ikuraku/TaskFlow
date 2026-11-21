@@ -8,6 +8,8 @@ import { ProjectCard } from '../project-card/project-card';
 import { TaskList } from '../task-list/task-list';
 import { ProjectService } from '../../../../core/services/project.service';
 import { UserService } from '../../../../core/services/user.service';
+import { RecentProjectsService } from '../../../../core/services/recent-projects.service';
+import { NotificationService } from '../../../../core/services/notification.service';
 
 @Component({
   selector: 'app-project-list',
@@ -18,6 +20,8 @@ import { UserService } from '../../../../core/services/user.service';
 export class ProjectList implements OnInit {
   private projectService = inject(ProjectService);
   private userService = inject(UserService);
+  private recentProjects = inject(RecentProjectsService);   // Bonus
+  private notifications = inject(NotificationService);      // Bonus
 
   projects = signal<Project[]>([]);
   users = signal<User[]>([]);
@@ -55,7 +59,6 @@ export class ProjectList implements OnInit {
   );
 
   ngOnInit(): void {
-    // Partie 1.3 : comparer cet id avec celui affiché par UserList
     console.log('ProjectList utilise ProjectService id =', this.projectService.id);
     console.log('ProjectList utilise UserService id =', this.userService.id);
 
@@ -63,12 +66,11 @@ export class ProjectList implements OnInit {
     this.userService.getUsers().subscribe(users => this.users.set(users));
   }
 
-  // Envoie au serveur la liste de tâches à jour d'un projet
   private saveTasks(projectId: number): void {
     const project = this.projects().find(p => p.id === projectId);
     if (!project) return;
     this.projectService.updateTasks(projectId, project.tasks).subscribe({
-      error: err => console.error('Échec de la sauvegarde', err),
+      error: () => this.notifications.show('Échec de la sauvegarde sur le serveur', 'error'), // Bonus
     });
   }
 
@@ -84,8 +86,13 @@ export class ProjectList implements OnInit {
     this.statusFilter.set(filter);
   }
 
+  // Bonus : on enregistre le projet seulement à l'ouverture, pas à la fermeture
   selectProject(project: Project): void {
-    this.selectedProjectId.update(id => (id === project.id ? null : project.id));
+    const isOpening = this.selectedProjectId() !== project.id;
+    this.selectedProjectId.set(isOpening ? project.id : null);
+    if (isOpening) {
+      this.recentProjects.add(project);
+    }
   }
 
   closeDetail(): void {
@@ -106,6 +113,7 @@ export class ProjectList implements OnInit {
       )
     );
     this.saveTasks(change.projectId);
+    this.notifications.show(`Statut mis à jour : ${change.status}`, 'success'); // Bonus
   }
 
   onDetailStatusChange(change: TaskStatusChange): void {
@@ -123,6 +131,7 @@ export class ProjectList implements OnInit {
       )
     );
     this.saveTasks(change.projectId);
+    this.notifications.show('Tâche supprimée', 'info'); // Bonus
   }
 
   onDetailDelete(taskId: number): void {

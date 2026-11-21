@@ -1,0 +1,24 @@
+<aside class="w-56 shrink-0 border-r border-gray-200 bg-white p-4">
+  <div class="mb-3 flex items-center justify-between">
+    <h2 class="text-sm font-bold uppercase tracking-wide text-gray-700">Récents</h2>
+
+    @if (recentService.recentProjects().length > 0) {
+      <button
+        type="button"
+        (click)="recentService.clear()"
+        class="text-xs text-gray-500 hover:text-red-600">
+        Vider
+      </button>
+    }
+  </div>
+
+  <ul class="space-y-1">
+    @for (project of recentService.recentProjects(); track project.id) {
+      <li class="truncate rounded bg-gray-100 px-2 py-1 text-sm text-gray-700">
+        🕘 {{ project.name }}
+      </li>
+    } @empty {
+      <li class="text-xs italic text-gray-400">Aucun projet consulté</li>
+    }
+  </ul>
+</aside>

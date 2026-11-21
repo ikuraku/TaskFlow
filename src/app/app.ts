@@ -9,8 +9,17 @@ import { ProjectList }
 import { UserList }
   from './features/users/components/user-list/user-list';
 
+import { RecentSidebar }
+  from './shared/components/recent-sidebar/recent-sidebar';
+
+import { ToastContainer }
+  from './shared/components/toast-container/toast-container';
+
 import { FavoritesService }
   from './core/services/favorites.service';
+
+import { ThemeService }
+  from './core/services/theme.service';
 
 @Component({
   selector: 'app-root',
@@ -18,14 +27,16 @@ import { FavoritesService }
   imports: [
     ViewToggle,
     ProjectList,
-    UserList
+    UserList,
+    RecentSidebar,
+    ToastContainer
   ],
   templateUrl: './app.html'
 })
 export class App {
 
-  // Partie 3 : le même service que ProjectCard (singleton)
   favorites = inject(FavoritesService);
+  themeService = inject(ThemeService);
 
   currentView: 'task' | 'user' = 'task';
 

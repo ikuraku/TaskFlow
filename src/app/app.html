@@ -1,27 +1,45 @@
-<div class="min-h-screen bg-gray-50 p-6">
+<div class="flex min-h-screen">
 
-  <div class="max-w-7xl mx-auto">
+  <!-- Barre latérale : projets récents -->
+  <app-recent-sidebar />
 
-    <h1 class="text-3xl font-bold mb-6">
-      TaskFlow
-    </h1>
+  <div class="flex-1">
 
+    <!-- En-tête : favoris + thème -->
+    <div class="flex items-center justify-between px-6 pt-6">
+      <h1 class="text-3xl font-bold text-gray-900">TaskFlow</h1>
 
-    <app-view-toggle
-      (viewChange)="changeView($event)">
-    </app-view-toggle>
+      <div class="flex items-center gap-2">
+        <span class="rounded-full bg-amber-100 px-3 py-1 text-sm font-medium text-amber-700">
+          ★ Favoris ({{ favorites.count() }})
+        </span>
 
+        <button
+          type="button"
+          (click)="themeService.toggle()"
+          class="rounded-full border border-gray-300 px-3 py-1 text-sm text-gray-700 hover:bg-gray-100">
+          {{ themeService.theme() === 'dark' ? '☀️ Clair' : '🌙 Sombre' }}
+        </button>
+      </div>
+    </div>
 
+    <!-- Bascule Par tâche / Par user -->
+    <div class="px-6 pt-4">
+      <app-view-toggle
+        [currentView]="currentView"
+        (viewChange)="changeView($event)">
+      </app-view-toggle>
+    </div>
+
+    <!-- Vue affichée -->
     @if (currentView === 'task') {
-
-      <app-project-list></app-project-list>
-
+      <app-project-list />
     } @else {
-
-      <app-user-list></app-user-list>
-
+      <app-user-list />
     }
 
   </div>
-
 </div>
+
+<!-- Notifications -->
+<app-toast-container />

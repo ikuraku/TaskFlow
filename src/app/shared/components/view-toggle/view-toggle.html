@@ -1,26 +1,27 @@
-<div class="flex gap-2 mb-6">
-
+<div class="flex gap-2">
   <button
     type="button"
-    (click)="setView('task')"
-    [class.bg-blue-600]="currentView === 'task'"
-    [class.text-white]="currentView === 'task'"
-    class="px-4 py-2 rounded-lg border">
-
+    (click)="select('task')"
+    class="rounded-lg border px-4 py-2 text-sm font-medium transition"
+    [class.bg-blue-600]="currentView() === 'task'"
+    [class.text-white]="currentView() === 'task'"
+    [class.border-blue-600]="currentView() === 'task'"
+    [class.bg-white]="currentView() !== 'task'"
+    [class.text-gray-800]="currentView() !== 'task'"
+    [class.border-gray-300]="currentView() !== 'task'">
     Par tâche
-
   </button>
-
 
   <button
     type="button"
-    (click)="setView('user')"
-    [class.bg-blue-600]="currentView === 'user'"
-    [class.text-white]="currentView === 'user'"
-    class="px-4 py-2 rounded-lg border">
-
+    (click)="select('user')"
+    class="rounded-lg border px-4 py-2 text-sm font-medium transition"
+    [class.bg-blue-600]="currentView() === 'user'"
+    [class.text-white]="currentView() === 'user'"
+    [class.border-blue-600]="currentView() === 'user'"
+    [class.bg-white]="currentView() !== 'user'"
+    [class.text-gray-800]="currentView() !== 'user'"
+    [class.border-gray-300]="currentView() !== 'user'">
     Par user
-
   </button>
-
 </div>

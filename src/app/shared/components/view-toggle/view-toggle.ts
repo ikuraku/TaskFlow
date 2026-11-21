@@ -1,22 +1,17 @@
-import { Component, EventEmitter, Output } from '@angular/core';
+import { Component, input, output } from '@angular/core';
+
+export type AppView = 'task' | 'user';
 
 @Component({
   selector: 'app-view-toggle',
   standalone: true,
-  imports: [],
-  templateUrl: './view-toggle.html'
+  templateUrl: './view-toggle.html',
 })
 export class ViewToggle {
+  currentView = input<AppView>('task');
+  viewChange = output<AppView>();
 
-  @Output() viewChange =
-    new EventEmitter<'task' | 'user'>();
-
-  currentView: 'task' | 'user' = 'task';
-
-  setView(view: 'task' | 'user'): void {
-
-    this.currentView = view;
-
+  select(view: AppView): void {
     this.viewChange.emit(view);
   }
 }
