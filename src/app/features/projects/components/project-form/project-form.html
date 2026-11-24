@@ -1,0 +1,197 @@
+<form
+  #f="ngForm"
+  (ngSubmit)="onSubmit(f)"
+  novalidate
+  class="mb-6 rounded-lg border border-indigo-200 bg-white p-5 shadow-sm">
+
+  <h2 class="mb-4 text-xl font-bold text-gray-900">
+    {{ isEdit() ? 'Modifier le projet' : 'Nouveau projet' }}
+  </h2>
+
+  <!-- ===== Groupe 1 : informations générales ===== -->
+  <fieldset
+    ngModelGroup="general"
+    #general="ngModelGroup"
+    class="mb-4 rounded-lg border p-4"
+    [class.border-red-300]="general.invalid && general.touched"
+    [class.border-green-300]="general.valid"
+    [class.border-gray-300]="general.invalid && !general.touched">
+
+    <legend class="px-2 text-sm font-semibold text-gray-700">
+      Informations générales
+      @if (general.valid) {
+        <span class="ml-1 text-xs font-normal text-green-600">✔ valide</span>
+      } @else {
+        <span class="ml-1 text-xs font-normal text-red-600">✖ incomplet</span>
+      }
+    </legend>
+
+    <!-- Nom -->
+    <div class="mb-3">
+      <label for="name" class="mb-1 block text-sm font-medium text-gray-700">Nom du projet *</label>
+      <input
+        id="name"
+        name="name"
+        type="text"
+        [(ngModel)]="model.name"
+        required
+        minlength="3"
+        #nameCtrl="ngModel"
+        class="w-full rounded-lg border p-2"
+        [class.border-red-500]="nameCtrl.invalid && (nameCtrl.touched || nameCtrl.dirty)"
+        [class.border-gray-300]="!(nameCtrl.invalid && (nameCtrl.touched || nameCtrl.dirty))" />
+
+      @if (nameCtrl.invalid && (nameCtrl.touched || nameCtrl.dirty)) {
+        <p class="mt-1 text-xs text-red-600">
+          @if (nameCtrl.errors?.['required']) {
+            Le nom du projet est obligatoire.
+          } @else if (nameCtrl.errors?.['minlength']) {
+            Le nom doit contenir au moins 3 caractères ({{ nameCtrl.errors?.['minlength'].actualLength }}/3).
+          }
+        </p>
+      }
+    </div>
+
+    <!-- Description -->
+    <div class="mb-3">
+      <label for="description" class="mb-1 block text-sm font-medium text-gray-700">Description *</label>
+      <textarea
+        id="description"
+        name="description"
+        rows="3"
+        [(ngModel)]="model.description"
+        required
+        minlength="10"
+        #descriptionCtrl="ngModel"
+        class="w-full rounded-lg border p-2"
+        [class.border-red-500]="descriptionCtrl.invalid && (descriptionCtrl.touched || descriptionCtrl.dirty)"
+        [class.border-gray-300]="!(descriptionCtrl.invalid && (descriptionCtrl.touched || descriptionCtrl.dirty))"></textarea>
+
+      @if (descriptionCtrl.invalid && (descriptionCtrl.touched || descriptionCtrl.dirty)) {
+        <p class="mt-1 text-xs text-red-600">
+          @if (descriptionCtrl.errors?.['required']) {
+            La description est obligatoire.
+          } @else if (descriptionCtrl.errors?.['minlength']) {
+            La description doit contenir au moins 10 caractères ({{ descriptionCtrl.errors?.['minlength'].actualLength }}/10).
+          }
+        </p>
+      }
+    </div>
+
+    <!-- Statut -->
+    <div class="mb-3">
+      <label for="status" class="mb-1 block text-sm font-medium text-gray-700">Statut *</label>
+      <select
+        id="status"
+        name="status"
+        [(ngModel)]="model.status"
+        required
+        #statusCtrl="ngModel"
+        class="w-full rounded-lg border bg-white p-2"
+        [class.border-red-500]="statusCtrl.invalid && (statusCtrl.touched || statusCtrl.dirty)"
+        [class.border-gray-300]="!(statusCtrl.invalid && (statusCtrl.touched || statusCtrl.dirty))">
+        <option value="" disabled>Choisir un statut</option>
+        @for (s of statuses; track s) {
+          <option [value]="s">{{ s }}</option>
+        }
+      </select>
+
+      @if (statusCtrl.invalid && (statusCtrl.touched || statusCtrl.dirty)) {
+        <p class="mt-1 text-xs text-red-600">Veuillez choisir un statut.</p>
+      }
+    </div>
+
+    <!-- Date de début -->
+    <div>
+      <label for="startDate" class="mb-1 block text-sm font-medium text-gray-700">Date de début *</label>
+      <input
+        id="startDate"
+        name="startDate"
+        type="date"
+        [(ngModel)]="model.startDate"
+        required
+        #startDateCtrl="ngModel"
+        class="w-full rounded-lg border p-2"
+        [class.border-red-500]="startDateCtrl.invalid && (startDateCtrl.touched || startDateCtrl.dirty)"
+        [class.border-gray-300]="!(startDateCtrl.invalid && (startDateCtrl.touched || startDateCtrl.dirty))" />
+
+      @if (startDateCtrl.invalid && (startDateCtrl.touched || startDateCtrl.dirty)) {
+        <p class="mt-1 text-xs text-red-600">La date de début est obligatoire.</p>
+      }
+    </div>
+  </fieldset>
+
+  <!-- ===== Groupe 2 : informations financières ===== -->
+  <fieldset
+    ngModelGroup="financial"
+    #financial="ngModelGroup"
+    class="mb-4 rounded-lg border p-4"
+    [class.border-red-300]="financial.invalid && financial.touched"
+    [class.border-green-300]="financial.valid"
+    [class.border-gray-300]="financial.invalid && !financial.touched">
+
+    <legend class="px-2 text-sm font-semibold text-gray-700">
+      Informations financières
+      @if (financial.valid) {
+        <span class="ml-1 text-xs font-normal text-green-600">✔ valide</span>
+      } @else {
+        <span class="ml-1 text-xs font-normal text-red-600">✖ incomplet</span>
+      }
+    </legend>
+
+    <!-- Budget -->
+    <div>
+      <label for="budget" class="mb-1 block text-sm font-medium text-gray-700">Budget (TND) *</label>
+      <input
+        id="budget"
+        name="budget"
+        type="number"
+        step="0.01"
+        min="0.01"
+        [(ngModel)]="model.budget"
+        required
+        #budgetCtrl="ngModel"
+        class="w-full rounded-lg border p-2"
+        [class.border-red-500]="budgetCtrl.invalid && (budgetCtrl.touched || budgetCtrl.dirty)"
+        [class.border-gray-300]="!(budgetCtrl.invalid && (budgetCtrl.touched || budgetCtrl.dirty))" />
+
+      @if (budgetCtrl.invalid && (budgetCtrl.touched || budgetCtrl.dirty)) {
+        <p class="mt-1 text-xs text-red-600">
+          @if (budgetCtrl.errors?.['required']) {
+            Le budget est obligatoire.
+          } @else if (budgetCtrl.errors?.['min']) {
+            Le budget doit être supérieur à 0.
+          }
+        </p>
+      }
+    </div>
+  </fieldset>
+
+  <!-- ===== Boutons ===== -->
+  <div class="flex flex-wrap items-center gap-2">
+    <button
+      type="submit"
+      [disabled]="f.invalid"
+      class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">
+      {{ isEdit() ? 'Modifier le projet' : 'Ajouter le projet' }}
+    </button>
+
+    <button
+      type="button"
+      (click)="onReset(f)"
+      class="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+      Réinitialiser
+    </button>
+
+    <button
+      type="button"
+      (click)="cancel.emit()"
+      class="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+      Annuler
+    </button>
+
+    @if (f.invalid) {
+      <span class="text-xs text-gray-500">Complétez les champs obligatoires pour continuer.</span>
+    }
+  </div>
+</form>

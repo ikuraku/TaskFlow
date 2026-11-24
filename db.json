@@ -137,6 +137,15 @@
       "startDate": "2026-11-01",
       "budget": 4000,
       "tasks": []
+    },
+    {
+      "id": "dqgDLJ3xbSU",
+      "name": "Angular",
+      "description": "C'est un projet FrontEnd",
+      "status": "En cours",
+      "startDate": "2026-11-23",
+      "budget": 20,
+      "tasks": []
     }
   ],
   "users": [

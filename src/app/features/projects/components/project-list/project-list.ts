@@ -6,6 +6,7 @@ import {
 import { User } from '../../../users/models/user.model';
 import { ProjectCard } from '../project-card/project-card';
 import { TaskList } from '../task-list/task-list';
+import { ProjectForm, ProjectFormValue } from '../project-form/project-form';
 import { ProjectService } from '../../../../core/services/project.service';
 import { UserService } from '../../../../core/services/user.service';
 import { RecentProjectsService } from '../../../../core/services/recent-projects.service';
@@ -14,19 +15,31 @@ import { NotificationService } from '../../../../core/services/notification.serv
 @Component({
   selector: 'app-project-list',
   standalone: true,
-  imports: [ProjectCard, TaskList],
+  imports: [ProjectCard, TaskList, ProjectForm],
   templateUrl: './project-list.html',
 })
 export class ProjectList implements OnInit {
   private projectService = inject(ProjectService);
   private userService = inject(UserService);
-  private recentProjects = inject(RecentProjectsService);   // Bonus
-  private notifications = inject(NotificationService);      // Bonus
+  private recentProjects = inject(RecentProjectsService);
+  private notifications = inject(NotificationService);
+
+  loading = this.projectService.loading;
+  error = this.projectService.error;
 
   projects = signal<Project[]>([]);
   users = signal<User[]>([]);
   searchTerm = signal('');
   selectedProjectId = signal<number | null>(null);
+
+  // Formulaire : fermé, en création (editingId = null) ou en modification
+  formOpen = signal(false);
+  editingId = signal<number | null>(null);
+
+  editingProject = computed(() => {
+    const id = this.editingId();
+    return id === null ? null : this.projects().find(p => p.id === id) ?? null;
+  });
 
   statusFilter = signal<TaskFilter>('Toutes');
   readonly filterOptions: { value: TaskFilter; label: string }[] = [
@@ -66,11 +79,62 @@ export class ProjectList implements OnInit {
     this.userService.getUsers().subscribe(users => this.users.set(users));
   }
 
+  // ===== Formulaire : création et modification =====
+
+  openCreate(): void {
+    this.editingId.set(null);
+    this.formOpen.set(true);
+  }
+
+  openEdit(project: Project): void {
+    this.editingId.set(project.id);
+    this.formOpen.set(true);
+  }
+
+  closeForm(): void {
+    this.formOpen.set(false);
+    this.editingId.set(null);
+  }
+
+  // Reçoit les données validées du formulaire
+  onFormSave(data: ProjectFormValue): void {
+    const editingId = this.editingId();
+
+    if (editingId === null) {
+      // Création : identifiant = plus grand identifiant + 1
+      const id = Math.max(0, ...this.projects().map(p => p.id)) + 1;
+      const newProject: Project = { id, ...data, tasks: [] };
+
+      this.projectService.createProject(newProject).subscribe({
+        next: created => {
+          this.projects.update(list => [...list, created]);
+          this.notifications.show(`Projet « ${created.name} » ajouté`, 'success');
+          this.closeForm();
+        },
+        error: () => this.notifications.show('Échec de la création du projet', 'error'),
+      });
+    } else {
+      // Modification : on fusionne les nouvelles valeurs dans un nouvel objet
+      this.projectService.updateProject(editingId, data).subscribe({
+        next: () => {
+          this.projects.update(list =>
+            list.map(p => (p.id === editingId ? { ...p, ...data } : p))
+          );
+          this.notifications.show(`Projet « ${data.name} » modifié`, 'success');
+          this.closeForm();
+        },
+        error: () => this.notifications.show('Échec de la modification du projet', 'error'),
+      });
+    }
+  }
+
+  // ===== Recherche, filtre, sélection =====
+
   private saveTasks(projectId: number): void {
     const project = this.projects().find(p => p.id === projectId);
     if (!project) return;
     this.projectService.updateTasks(projectId, project.tasks).subscribe({
-      error: () => this.notifications.show('Échec de la sauvegarde sur le serveur', 'error'), // Bonus
+      error: () => this.notifications.show('Échec de la sauvegarde sur le serveur', 'error'),
     });
   }
 
@@ -86,7 +150,6 @@ export class ProjectList implements OnInit {
     this.statusFilter.set(filter);
   }
 
-  // Bonus : on enregistre le projet seulement à l'ouverture, pas à la fermeture
   selectProject(project: Project): void {
     const isOpening = this.selectedProjectId() !== project.id;
     this.selectedProjectId.set(isOpening ? project.id : null);
@@ -98,6 +161,8 @@ export class ProjectList implements OnInit {
   closeDetail(): void {
     this.selectedProjectId.set(null);
   }
+
+  // ===== Tâches =====
 
   onTaskStatusChange(change: ProjectTaskStatusChange): void {
     this.projects.update(projects =>
@@ -113,7 +178,7 @@ export class ProjectList implements OnInit {
       )
     );
     this.saveTasks(change.projectId);
-    this.notifications.show(`Statut mis à jour : ${change.status}`, 'success'); // Bonus
+    this.notifications.show(`Statut mis à jour : ${change.status}`, 'success');
   }
 
   onDetailStatusChange(change: TaskStatusChange): void {
@@ -131,7 +196,7 @@ export class ProjectList implements OnInit {
       )
     );
     this.saveTasks(change.projectId);
-    this.notifications.show('Tâche supprimée', 'info'); // Bonus
+    this.notifications.show('Tâche supprimée', 'info');
   }
 
   onDetailDelete(taskId: number): void {
