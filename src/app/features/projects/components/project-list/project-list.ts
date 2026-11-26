@@ -7,6 +7,7 @@ import { User } from '../../../users/models/user.model';
 import { ProjectCard } from '../project-card/project-card';
 import { TaskList } from '../task-list/task-list';
 import { ProjectForm, ProjectFormValue } from '../project-form/project-form';
+import { TaskForm, TaskFormValue } from '../../../tasks/components/task-form/task-form';
 import { ProjectService } from '../../../../core/services/project.service';
 import { UserService } from '../../../../core/services/user.service';
 import { RecentProjectsService } from '../../../../core/services/recent-projects.service';
@@ -15,7 +16,7 @@ import { NotificationService } from '../../../../core/services/notification.serv
 @Component({
   selector: 'app-project-list',
   standalone: true,
-  imports: [ProjectCard, TaskList, ProjectForm],
+  imports: [ProjectCard, TaskList, ProjectForm, TaskForm],
   templateUrl: './project-list.html',
 })
 export class ProjectList implements OnInit {
@@ -32,7 +33,7 @@ export class ProjectList implements OnInit {
   searchTerm = signal('');
   selectedProjectId = signal<number | null>(null);
 
-  // Formulaire : fermé, en création (editingId = null) ou en modification
+  // Formulaire de projet (TP6 partie 1)
   formOpen = signal(false);
   editingId = signal<number | null>(null);
 
@@ -40,6 +41,10 @@ export class ProjectList implements OnInit {
     const id = this.editingId();
     return id === null ? null : this.projects().find(p => p.id === id) ?? null;
   });
+
+  // Formulaire de tâche (TP6 partie 2) : dans le panneau de détail du projet
+  taskFormOpen = signal(false);
+  editingTaskId = signal<number | null>(null);
 
   statusFilter = signal<TaskFilter>('Toutes');
   readonly filterOptions: { value: TaskFilter; label: string }[] = [
@@ -60,6 +65,13 @@ export class ProjectList implements OnInit {
     () => this.filteredProjects().find(p => p.id === this.selectedProjectId()) ?? null
   );
 
+  // Tâche en cours de modification dans le projet sélectionné
+  editingTask = computed(() => {
+    const id = this.editingTaskId();
+    if (id === null) return null;
+    return this.selectedProject()?.tasks.find(t => t.id === id) ?? null;
+  });
+
   totalTasks = computed(() =>
     this.filteredProjects().reduce((sum, p) => sum + p.tasks.length, 0)
   );
@@ -79,7 +91,7 @@ export class ProjectList implements OnInit {
     this.userService.getUsers().subscribe(users => this.users.set(users));
   }
 
-  // ===== Formulaire : création et modification =====
+  // ===== Formulaire de projet =====
 
   openCreate(): void {
     this.editingId.set(null);
@@ -96,12 +108,10 @@ export class ProjectList implements OnInit {
     this.editingId.set(null);
   }
 
-  // Reçoit les données validées du formulaire
   onFormSave(data: ProjectFormValue): void {
     const editingId = this.editingId();
 
     if (editingId === null) {
-      // Création : identifiant = plus grand identifiant + 1
       const id = Math.max(0, ...this.projects().map(p => p.id)) + 1;
       const newProject: Project = { id, ...data, tasks: [] };
 
@@ -114,7 +124,6 @@ export class ProjectList implements OnInit {
         error: () => this.notifications.show('Échec de la création du projet', 'error'),
       });
     } else {
-      // Modification : on fusionne les nouvelles valeurs dans un nouvel objet
       this.projectService.updateProject(editingId, data).subscribe({
         next: () => {
           this.projects.update(list =>
@@ -126,6 +135,63 @@ export class ProjectList implements OnInit {
         error: () => this.notifications.show('Échec de la modification du projet', 'error'),
       });
     }
+  }
+
+  // ===== Formulaire de tâche : ajout et modification =====
+
+  openTaskCreate(): void {
+    this.editingTaskId.set(null);
+    this.taskFormOpen.set(true);
+  }
+
+  openTaskEdit(taskId: number): void {
+    this.editingTaskId.set(taskId);
+    this.taskFormOpen.set(true);
+  }
+
+  closeTaskForm(): void {
+    this.taskFormOpen.set(false);
+    this.editingTaskId.set(null);
+  }
+
+  // Reçoit les données validées du TaskForm
+  onTaskFormSave(value: TaskFormValue): void {
+    const projectId = this.selectedProjectId();
+    if (projectId === null) return;
+
+    const editingTaskId = this.editingTaskId();
+
+    if (editingTaskId === null) {
+      // Les identifiants de tâches sont uniques dans TOUS les projets
+      const nextId =
+        Math.max(0, ...this.projects().flatMap(p => p.tasks.map(t => t.id))) + 1;
+
+      this.projects.update(projects =>
+        projects.map(project =>
+          project.id !== projectId
+            ? project
+            : { ...project, tasks: [...project.tasks, { id: nextId, ...value }] }
+        )
+      );
+      this.notifications.show(`Tâche « ${value.title} » ajoutée`, 'success');
+    } else {
+      this.projects.update(projects =>
+        projects.map(project =>
+          project.id !== projectId
+            ? project
+            : {
+              ...project,
+              tasks: project.tasks.map(task =>
+                task.id === editingTaskId ? { ...task, ...value } : task
+              ),
+            }
+        )
+      );
+      this.notifications.show(`Tâche « ${value.title} » modifiée`, 'success');
+    }
+
+    this.saveTasks(projectId);
+    this.closeTaskForm();
   }
 
   // ===== Recherche, filtre, sélection =====
@@ -153,6 +219,7 @@ export class ProjectList implements OnInit {
   selectProject(project: Project): void {
     const isOpening = this.selectedProjectId() !== project.id;
     this.selectedProjectId.set(isOpening ? project.id : null);
+    this.closeTaskForm(); // le formulaire de tâche appartient au projet affiché
     if (isOpening) {
       this.recentProjects.add(project);
     }
@@ -160,6 +227,7 @@ export class ProjectList implements OnInit {
 
   closeDetail(): void {
     this.selectedProjectId.set(null);
+    this.closeTaskForm();
   }
 
   // ===== Tâches =====

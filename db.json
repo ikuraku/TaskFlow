@@ -144,8 +144,36 @@
       "description": "C'est un projet FrontEnd",
       "status": "En cours",
       "startDate": "2026-11-23",
-      "budget": 20,
-      "tasks": []
+      "budget": 200,
+      "tasks": [
+        {
+          "id": 14,
+          "title": "Création d'une dashboard",
+          "priority": "Moyenne",
+          "status": "Terminé",
+          "dueDate": "2026-11-27",
+          "assigneeId": "4"
+        }
+      ]
+    },
+    {
+      "id": "S270p2QBs6I",
+      "name": "mobile",
+      "description": "application mobile",
+      "status": "En attente",
+      "startDate": "2026-12-01",
+      "budget": 30,
+      "tasks": [
+        {
+          "id": 13,
+          "title": "Ajoute un block",
+          "description": "aeedtyytdysqd",
+          "priority": "Moyenne",
+          "status": "En cours",
+          "dueDate": "2026-12-02",
+          "assigneeId": "2"
+        }
+      ]
     }
   ],
   "users": [

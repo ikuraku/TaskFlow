@@ -14,13 +14,14 @@ export class TaskList {
   users = input<User[]>([]);
   showAssignee = input(true);
   editable = input(true);
+  canEdit = input(false);
   statusFilter = input<TaskFilter>('Toutes');
   limit = input<number | null>(null);
 
   taskStatusChange = output<TaskStatusChange>();
-  taskDelete = output<number>(); // identifiant de la tâche à supprimer
+  taskDelete = output<number>();
+  taskEdit = output<number>();
 
-  // Filtre d'abord, limite ensuite
   visibleTasks = computed(() => {
     const filter = this.statusFilter();
     const filtered =
@@ -42,5 +43,9 @@ export class TaskList {
 
   onDelete(taskId: number): void {
     this.taskDelete.emit(taskId);
+  }
+
+  onEdit(taskId: number): void {
+    this.taskEdit.emit(taskId);
   }
 }

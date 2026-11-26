@@ -6,8 +6,10 @@
         [showAssignee]="showAssignee()"
         [assigneeName]="getAssigneeName(task.assigneeId)"
         [editable]="editable()"
+        [canEdit]="canEdit()"
         (taskStatusChange)="onStatusChange(task.id, $event)"
-        (taskDelete)="onDelete(task.id)">
+        (taskDelete)="onDelete(task.id)"
+        (taskEdit)="onEdit(task.id)">
       </app-task-item>
     </li>
   } @empty {

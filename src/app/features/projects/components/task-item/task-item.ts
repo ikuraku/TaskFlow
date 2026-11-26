@@ -36,6 +36,8 @@ export class TaskItem {
   showAssignee = input(true);
   assigneeName = input<string | null>(null);
   editable = input(true);
+  canEdit = input(false);
+  taskEdit = output<void>();
 
   taskStatusChange = output<TaskStatus>();
   taskDelete = output<void>(); // suppression : aucune donnée, TaskList connaît l'identifiant
@@ -53,5 +55,9 @@ export class TaskItem {
   deleteTask(event: Event): void {
     event.stopPropagation(); // évite de sélectionner la carte projet derrière le bouton
     this.taskDelete.emit();
+  }
+  editTask(event: Event): void {
+    event.stopPropagation();
+    this.taskEdit.emit();
   }
 }

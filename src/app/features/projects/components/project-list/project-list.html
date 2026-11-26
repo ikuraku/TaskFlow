@@ -118,9 +118,15 @@
           <div class="flex gap-2">
             <button
               type="button"
+              (click)="openTaskCreate()"
+              class="rounded bg-indigo-600 px-3 py-1 text-sm text-white hover:bg-indigo-700">
+              + Ajouter une tâche
+            </button>
+            <button
+              type="button"
               (click)="openEdit(selected)"
               class="rounded border border-indigo-300 px-3 py-1 text-sm text-indigo-700 hover:bg-indigo-50">
-              Modifier
+              Modifier le projet
             </button>
             <button
               type="button"
@@ -131,15 +137,28 @@
           </div>
         </div>
 
+        <!-- Formulaire de tâche (création ou modification) -->
+        @if (taskFormOpen()) {
+          <app-task-form
+            [task]="editingTask()"
+            (save)="onTaskFormSave($event)"
+            (cancel)="closeTaskForm()">
+          </app-task-form>
+        }
+
         <app-task-list
           [tasks]="selected.tasks"
           [users]="users()"
           [statusFilter]="statusFilter()"
+          [canEdit]="true"
           (taskStatusChange)="onDetailStatusChange($event)"
-          (taskDelete)="onDetailDelete($event)">
+          (taskDelete)="onDetailDelete($event)"
+          (taskEdit)="openTaskEdit($event)">
         </app-task-list>
       </div>
     }
+
+
 
   } @else if (!loading()) {
 
