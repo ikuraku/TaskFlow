@@ -28,5 +28,11 @@ export interface ProjectTaskStatusChange extends TaskStatusChange {
 /** Émis par ProjectCard pour une suppression : projet et tâche concernés. */
 export interface ProjectTaskDelete {
   projectId: number;
+  taskId: number;}
+
+  /** Émis par ProjectCard : quelle tâche de quel projet modifier. */
+  export interface ProjectTaskEdit {
+  projectId: number;
   taskId: number;
+
 }

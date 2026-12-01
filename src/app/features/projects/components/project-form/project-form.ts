@@ -1,16 +1,15 @@
 import { Component, computed, effect, input, output } from '@angular/core';
-import { FormsModule, NgForm } from '@angular/forms';
+import { NgClass } from '@angular/common';
+import { AbstractControlDirective, FormsModule, NgForm } from '@angular/forms';
 import { Project } from '../../models/project.model';
 
 type ProjectStatus = Project['status'];
 
-// Données validées envoyées au parent
 export type ProjectFormValue = Pick<
   Project,
   'name' | 'description' | 'status' | 'startDate' | 'budget'
 >;
 
-// Valeurs en cours de saisie (un champ peut être vide)
 interface ProjectFormModel {
   name: string;
   description: string;
@@ -22,14 +21,14 @@ interface ProjectFormModel {
 @Component({
   selector: 'app-project-form',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, NgClass],
   templateUrl: './project-form.html',
 })
 export class ProjectForm {
-  // Mode modification : le parent passe un projet. Mode création : null.
   project = input<Project | null>(null);
+  saving = input(false);
+  errorMessage = input<string | null>(null);
 
-  // Données validées, envoyées au parent
   save = output<ProjectFormValue>();
   cancel = output<void>();
 
@@ -37,21 +36,26 @@ export class ProjectForm {
 
   readonly statuses: ProjectStatus[] = ['En attente', 'En cours', 'Terminé'];
 
-  // Objet synchronisé avec les champs par [(ngModel)]
   model: ProjectFormModel = this.emptyModel();
 
   constructor() {
-    // Préremplit le formulaire quand un projet est reçu, le vide sinon
     effect(() => {
       const p = this.project();
       this.model = p ? this.fromProject(p) : this.emptyModel();
     });
   }
 
+  // Partie 6 : rouge si invalide, vert si valide (champ touché ou modifié), gris sinon
+  fieldClass(ctrl: AbstractControlDirective): string {
+    const interacted = ctrl.touched || ctrl.dirty;
+    if (ctrl.invalid && interacted) return 'border-red-500';
+    if (ctrl.valid && interacted) return 'border-green-500';
+    return 'border-gray-300';
+  }
+
   onSubmit(form: NgForm): void {
-    // Le formulaire doit être valide pour continuer
     if (form.invalid) {
-      form.control.markAllAsTouched(); // fait apparaître toutes les erreurs
+      form.control.markAllAsTouched();
       return;
     }
 
@@ -64,15 +68,11 @@ export class ProjectForm {
     };
 
     console.log('Données du formulaire :', value);
-    this.save.emit(value);
 
-    // Après un ajout réussi, on vide le formulaire
-    if (!this.isEdit()) {
-      this.onReset(form);
-    }
+    // Le parent ferme le formulaire une fois l'enregistrement réussi
+    this.save.emit(value);
   }
 
-  // Réinitialise : valeurs d'origine en modification, formulaire vide en création
   onReset(form: NgForm): void {
     const p = this.project();
     this.model = p ? this.fromProject(p) : this.emptyModel();

@@ -37,26 +37,27 @@ export class ProjectService {
     return this.http.get<Project>(`${this.apiUrl}/${id}`);
   }
 
-  // Création : POST d'un nouveau projet
-  createProject(project: Project): Observable<Project> {
+  // 5.1 : POST d'un nouveau projet
+  addProject(project: Project): Observable<Project> {
     return this.http.post<Project>(this.apiUrl, project).pipe(
       catchError(err => {
-        this.error.set('Échec de la création du projet.');
+        console.error('addProject a échoué', err);
         return throwError(() => err);
       })
     );
   }
 
-  // Modification : PATCH des champs modifiés (les tâches ne sont pas touchées)
-  updateProject(id: number, changes: Partial<Project>): Observable<Project> {
-    return this.http.patch<Project>(`${this.apiUrl}/${id}`, changes).pipe(
+  // 5.1 : PATCH d'un projet existant
+  updateProject(id: number, project: Project): Observable<Project> {
+    return this.http.patch<Project>(`${this.apiUrl}/${id}`, project).pipe(
       catchError(err => {
-        this.error.set('Échec de la modification du projet.');
+        console.error('updateProject a échoué', err);
         return throwError(() => err);
       })
     );
   }
 
+  // Changement de statut et suppression de tâches
   updateTasks(projectId: number, tasks: Task[]): Observable<Project> {
     return this.http.patch<Project>(`${this.apiUrl}/${projectId}`, { tasks }).pipe(
       catchError(err => {

@@ -2,13 +2,12 @@ import { Component, computed, inject, input, output } from '@angular/core';
 import { CurrencyPipe, DatePipe, DecimalPipe, KeyValuePipe, PercentPipe, UpperCasePipe } from '@angular/common';
 import { Project } from '../../models/project.model';
 import {
-  ProjectTaskDelete, ProjectTaskStatusChange, TaskFilter, TaskStatusChange,
+  ProjectTaskDelete, ProjectTaskEdit, ProjectTaskStatusChange, TaskFilter, TaskStatusChange,
 } from '../../models/task.model';
 import { User } from '../../../users/models/user.model';
 import { TaskList } from '../task-list/task-list';
 import { HighlightDirective } from '../../../../shared/directives/highlight.directive';
 import { FavoritesService } from '../../../../core/services/favorites.service';
-import { RecentProjectsService } from '../../../../core/services/recent-projects.service';
 
 @Component({
   selector: 'app-project-card',
@@ -20,9 +19,7 @@ import { RecentProjectsService } from '../../../../core/services/recent-projects
   templateUrl: './project-card.html',
 })
 export class ProjectCard {
-  // Partie 3 : le service est injecté, pas créé ici
   favorites = inject(FavoritesService);
-  recentProjects = inject(RecentProjectsService);
 
   project = input.required<Project>();
   users = input<User[]>([]);
@@ -33,6 +30,10 @@ export class ProjectCard {
   selected = output<Project>();
   taskStatusChange = output<ProjectTaskStatusChange>();
   taskDelete = output<ProjectTaskDelete>();
+  // Partie 4 : demandes d'ajout et de modification
+  taskAdd = output<Project>();
+  projectEdit = output<Project>();
+  taskEdit = output<ProjectTaskEdit>();
 
   doneCount = computed(() => this.project().tasks.filter(t => t.status === 'Terminé').length);
 
@@ -62,19 +63,26 @@ export class ProjectCard {
   });
 
   onSelect(): void {
-    const project = this.project();
-
-    // Ajouter le projet aux derniers consultés
-    this.recentProjects.add(project);
-
-    // Envoyer le projet au composant parent
-    this.selected.emit(project);
+    this.selected.emit(this.project());
   }
 
-  // Bouton ★ / ☆ : toggle(project.id) du service
   onToggleFavorite(event: Event): void {
-    event.stopPropagation(); // évite de sélectionner la carte derrière le bouton
+    event.stopPropagation();
     this.favorites.toggle(this.project().id);
+  }
+
+  onAddTask(event: Event): void {
+    event.stopPropagation();
+    this.taskAdd.emit(this.project());
+  }
+
+  onEditProject(event: Event): void {
+    event.stopPropagation();
+    this.projectEdit.emit(this.project());
+  }
+
+  onTaskEdit(taskId: number): void {
+    this.taskEdit.emit({ projectId: this.project().id, taskId });
   }
 
   onTaskStatusChange(change: TaskStatusChange): void {
