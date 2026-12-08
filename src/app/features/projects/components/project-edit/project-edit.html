@@ -1,0 +1,21 @@
+<section class="mx-auto max-w-3xl p-6">
+  <a routerLink="/projects" class="text-sm text-indigo-600 hover:underline">← Retour aux projets</a>
+
+  <div class="mt-4">
+    @if (project(); as p) {
+      <app-project-form
+        [project]="p"
+        [saving]="saving()"
+        [errorMessage]="error()"
+        (save)="onSave($event)"
+        (cancel)="onCancel()">
+      </app-project-form>
+    } @else if (project() === null) {
+      <div class="rounded-lg border border-dashed border-gray-300 p-10 text-center">
+        <p class="text-gray-600">Ce projet n'existe pas.</p>
+      </div>
+    } @else {
+      <p class="rounded-lg bg-blue-50 p-3 text-sm text-blue-700">Chargement du projet...</p>
+    }
+  </div>
+</section>

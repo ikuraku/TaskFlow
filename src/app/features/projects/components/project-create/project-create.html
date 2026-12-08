@@ -1,0 +1,12 @@
+<section class="mx-auto max-w-3xl p-6">
+  <a routerLink="/projects" class="text-sm text-indigo-600 hover:underline">← Retour aux projets</a>
+
+  <div class="mt-4">
+    <app-project-form
+      [saving]="saving()"
+      [errorMessage]="error()"
+      (save)="onSave($event)"
+      (cancel)="onCancel()">
+    </app-project-form>
+  </div>
+</section>

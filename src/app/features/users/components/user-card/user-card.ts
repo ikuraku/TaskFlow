@@ -6,6 +6,10 @@ import { Task } from '../../../projects/models/task.model';
 import { InitialsPipe } from '../../../../shared/pipes/initials.pipe';
 import { HighlightDirective } from '../../../../shared/directives/highlight.directive';
 import { UserProjectGroup } from '../user-project-group/user-project-group';
+import { RouterLink } from '@angular/router';
+
+
+
 
 export interface ProjectTasksGroup {
   projectName: string;
@@ -15,7 +19,7 @@ export interface ProjectTasksGroup {
 @Component({
   selector: 'app-user-card',
   standalone: true,
-  imports: [TitleCasePipe, LowerCasePipe, InitialsPipe, HighlightDirective, UserProjectGroup],
+  imports: [TitleCasePipe, LowerCasePipe, InitialsPipe, HighlightDirective, UserProjectGroup, RouterLink],
   templateUrl: './user-card.html',
 })
 export class UserCard {

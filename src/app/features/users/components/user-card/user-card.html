@@ -6,7 +6,9 @@
     </div>
 
     <div class="flex-1">
-      <h3 class="font-semibold">{{ user.name | titlecase }}</h3>
+      <h3 class="font-semibold">
+        <a [routerLink]="['/users', user.id]" class="hover:underline">{{ user.name | titlecase }}</a>
+      </h3>
       <p class="text-sm text-gray-500">{{ user.email | lowercase }}</p>
       <p class="text-xs text-gray-500">{{ user.role }}</p>
     </div>

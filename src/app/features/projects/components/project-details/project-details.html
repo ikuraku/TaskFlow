@@ -1,0 +1,64 @@
+<section class="mx-auto max-w-4xl p-6">
+  <a routerLink="/projects" class="text-sm text-indigo-600 hover:underline">← Retour aux projets</a>
+
+  @if (project(); as p) {
+
+    <header class="mt-4 rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-bold text-gray-900">{{ p.name }}</h1>
+          <p class="mt-1 text-sm text-gray-600">{{ p.description }}</p>
+        </div>
+        <app-task-status-badge [status]="p.status" />
+      </div>
+
+      <dl class="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
+        <div>
+          <dt class="text-xs text-gray-500">Début</dt>
+          <dd class="font-medium">{{ p.startDate | date:'dd MMMM yyyy' }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-gray-500">Budget</dt>
+          <dd class="font-medium">{{ p.budget | currency:'TND':'code':'1.2-2' }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-gray-500">Avancement</dt>
+          <dd class="font-medium">
+            {{ doneCount() }} / {{ p.tasks.length }} ({{ completionRate() | percent:'1.0-0' }})
+          </dd>
+        </div>
+      </dl>
+
+      <div class="mt-4 flex flex-wrap gap-2">
+        <a
+          [routerLink]="['/projects', p.id, 'edit']"
+          class="rounded border border-amber-300 px-3 py-1 text-sm text-amber-700 hover:bg-amber-50">
+          Modifier le projet
+        </a>
+      </div>
+    </header>
+
+    <h2 class="mb-3 mt-6 text-lg font-bold text-gray-900">Tâches ({{ p.tasks.length }})</h2>
+
+    <app-task-list
+      [tasks]="p.tasks"
+      [users]="users()"
+      (taskStatusChange)="onStatusChange($event)"
+      (taskDelete)="onDelete($event)">
+    </app-task-list>
+
+  } @else if (project() === null) {
+
+    <div class="mt-6 rounded-lg border border-dashed border-gray-300 p-10 text-center">
+      <p class="text-gray-600">Ce projet n'existe pas.</p>
+      <a routerLink="/projects" class="mt-2 inline-block text-sm text-indigo-600 hover:underline">
+        Retour aux projets
+      </a>
+    </div>
+
+  } @else {
+
+    <p class="mt-6 rounded-lg bg-blue-50 p-3 text-sm text-blue-700">Chargement du projet...</p>
+
+  }
+</section>
