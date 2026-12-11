@@ -8,6 +8,7 @@ import {
   doneNeedsDueDate, dueDateNotPast, notBlank,
 } from '../../../../shared/validators/task.validators';
 
+// Données validées envoyées au parent (sans l'identifiant, géré par le parent)
 export type TaskFormValue = Omit<Task, 'id'>;
 
 @Component({
@@ -20,6 +21,7 @@ export class TaskForm implements OnInit {
   private fb = inject(FormBuilder);
   private userService = inject(UserService);
 
+  // Mode modification : le parent passe une tâche. Mode création : null.
   task = input<Task | null>(null);
   saving = input(false);
   errorMessage = input<string | null>(null);
@@ -33,6 +35,7 @@ export class TaskForm implements OnInit {
   readonly statuses: TaskStatus[] = ['En attente', 'En cours', 'Terminé'];
   users = signal<User[]>([]);
 
+  // Valeurs par défaut du formulaire
   private readonly defaults = {
     title: '',
     description: '',
@@ -42,6 +45,7 @@ export class TaskForm implements OnInit {
     assigneeId: null as number | null,
   };
 
+  // FormGroup construit avec FormBuilder
   form = this.fb.nonNullable.group(
     {
       title: [this.defaults.title, [Validators.required, Validators.minLength(3), notBlank()]],
@@ -52,13 +56,14 @@ export class TaskForm implements OnInit {
         this.defaults.dueDate,
         [Validators.required, dueDateNotPast(() => this.task()?.dueDate)],
       ],
-      assigneeId: [this.defaults.assigneeId],
+      assigneeId: [this.defaults.assigneeId], // facultatif
     },
-    // 3.3 : validation de groupe
+    // Validation de groupe
     { validators: [doneNeedsDueDate] }
   );
 
   constructor() {
+    // En modification, patchValue() préremplit le formulaire
     effect(() => {
       const t = this.task();
       if (t) {
@@ -70,9 +75,11 @@ export class TaskForm implements OnInit {
   }
 
   ngOnInit(): void {
+    // La liste des utilisateurs vient du UserService
     this.userService.getUsers().subscribe(users => this.users.set(users));
   }
 
+  // Raccourci pour le template : f.title, f.description...
   get f() {
     return this.form.controls;
   }
@@ -81,7 +88,7 @@ export class TaskForm implements OnInit {
     return control.invalid && control.touched;
   }
 
-  // Partie 6 : rouge si invalide, vert si valide (champ touché), gris sinon
+  // Rouge si invalide, vert si valide (champ touché), gris sinon
   fieldClass(control: AbstractControl): string {
     if (control.invalid && control.touched) return 'border-red-500';
     if (control.valid && control.touched) return 'border-green-500';
@@ -106,10 +113,11 @@ export class TaskForm implements OnInit {
       assigneeId: raw.assigneeId ?? undefined,
     };
 
-    // Le parent ferme le formulaire une fois l'enregistrement réussi
+    // Le parent (la page) enregistre, puis revient au détail du projet
     this.save.emit(value);
   }
 
+  // Création : formulaire vide. Modification : valeurs d'origine de la tâche.
   onReset(): void {
     const t = this.task();
     if (t) {

@@ -1,1 +1,15 @@
-<p>TaskEdit</p>
+@if (task(); as t) {
+  <app-task-form
+    [task]="t"
+    [saving]="saving()"
+    [errorMessage]="error()"
+    (save)="onSave($event)"
+    (cancel)="onCancel()">
+  </app-task-form>
+} @else if (task() === null) {
+  <div class="rounded-lg border border-dashed border-gray-300 p-6 text-center">
+    <p class="text-gray-600">Cette tâche n'existe pas.</p>
+  </div>
+} @else {
+  <p class="rounded-lg bg-blue-50 p-3 text-sm text-blue-700">Chargement de la tâche...</p>
+}

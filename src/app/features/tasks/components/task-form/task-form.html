@@ -140,7 +140,7 @@
     </div>
   </div>
 
-  <!-- 3.3 : message de validation de groupe -->
+  <!-- Validation de groupe -->
   @if (form.hasError('doneWithoutDueDate') && (f.status.touched || f.dueDate.touched)) {
     <p class="mb-3 rounded-lg bg-red-50 p-2 text-xs text-red-700">
       Une tâche terminée doit avoir une date d'échéance.

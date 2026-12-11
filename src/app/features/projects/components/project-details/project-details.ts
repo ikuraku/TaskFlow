@@ -1,8 +1,8 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { CurrencyPipe, DatePipe, PercentPipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
-import { catchError, filter, of, switchMap, tap } from 'rxjs';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { catchError, filter, of, switchMap } from 'rxjs';
 import { Project } from '../../models/project.model';
 import { TaskStatusChange } from '../../models/task.model';
 import { User } from '../../../users/models/user.model';
@@ -16,7 +16,7 @@ import { NotificationService } from '../../../../core/services/notification.serv
 @Component({
   selector: 'app-project-details',
   standalone: true,
-  imports: [RouterLink, DatePipe, CurrencyPipe, PercentPipe, TaskList, TaskStatusBadge],
+  imports: [RouterLink, RouterOutlet, DatePipe, CurrencyPipe, PercentPipe, TaskList, TaskStatusBadge],
   templateUrl: './project-details.html',
 })
 export class ProjectDetails implements OnInit {
@@ -24,13 +24,17 @@ export class ProjectDetails implements OnInit {
   private userService = inject(UserService);
   private recentProjects = inject(RecentProjectsService);
   private notifications = inject(NotificationService);
+  private router = inject(Router);
 
-  // Paramètre de route :id, reçu grâce à withComponentInputBinding()
+  // Le :id de l'adresse arrive ici grâce à withComponentInputBinding()
   id = input<string>();
 
-  // undefined = chargement, null = projet introuvable
+  // undefined = chargement en cours, null = projet introuvable
   project = signal<Project | null | undefined>(undefined);
   users = signal<User[]>([]);
+
+  // Compteur qui force un rechargement du projet
+  private reloadKey = signal(0);
 
   doneCount = computed(
     () => this.project()?.tasks.filter(t => t.status === 'Terminé').length ?? 0
@@ -42,20 +46,28 @@ export class ProjectDetails implements OnInit {
   });
 
   constructor() {
-    // Rechargement à chaque changement d'id dans l'URL
-    toObservable(this.id)
+    // Rechargement à la fin de chaque navigation : au retour d'un formulaire de tâche,
+    // la nouvelle tâche apparaît (remplacé par le resolver à la partie 6)
+    this.router.events
       .pipe(
-        filter((id): id is string => !!id),
-        tap(() => this.project.set(undefined)),
-        switchMap(id =>
-          this.projectService.getProjectById(Number(id)).pipe(catchError(() => of(null)))
+        filter(event => event instanceof NavigationEnd),
+        takeUntilDestroyed()
+      )
+      .subscribe(() => this.reloadKey.update(n => n + 1));
+
+    // Charge le projet quand l'id change ou quand le compteur change
+    toObservable(computed(() => ({ id: this.id(), key: this.reloadKey() })))
+      .pipe(
+        filter((v): v is { id: string; key: number } => !!v.id),
+        switchMap(v =>
+          this.projectService.getProjectById(Number(v.id)).pipe(catchError(() => of(null)))
         ),
         takeUntilDestroyed()
       )
       .subscribe(project => {
         this.project.set(project);
         if (project) {
-          this.recentProjects.add(project);
+          this.recentProjects.add(project); // alimente la barre « Récents »
         }
       });
   }

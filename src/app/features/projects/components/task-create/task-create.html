@@ -1,1 +1,6 @@
-<p>TaskCreate</p>
+<app-task-form
+  [saving]="saving()"
+  [errorMessage]="error()"
+  (save)="onSave($event)"
+  (cancel)="onCancel()">
+</app-task-form>

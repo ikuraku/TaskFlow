@@ -9,7 +9,8 @@ export class TaskService {
   private http = inject(HttpClient);
   private apiUrl = 'http://localhost:3000/projects';
 
-  // 5.2 : ajoute la tâche au tableau `tasks` du projet concerné
+  // Dans db.json, les tâches sont DANS les projets : il n'existe pas de route /tasks.
+  // On lit le projet, on ajoute la tâche à son tableau `tasks`, puis on enregistre.
   addTask(projectId: number, task: Task): Observable<Task> {
     return this.http.get<Project>(`${this.apiUrl}/${projectId}`).pipe(
       switchMap(project =>
@@ -25,7 +26,7 @@ export class TaskService {
     );
   }
 
-  // 5.2 : retrouve le projet qui contient la tâche, la remplace puis enregistre
+  // Retrouve le projet qui contient la tâche, la remplace, puis enregistre
   // (les identifiants de tâches sont uniques dans tous les projets)
   updateTask(id: number, task: Task): Observable<Task> {
     return this.http.get<Project[]>(this.apiUrl).pipe(

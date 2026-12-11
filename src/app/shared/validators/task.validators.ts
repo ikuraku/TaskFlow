@@ -1,6 +1,6 @@
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 
-// 3.1 : le titre ne doit pas contenir uniquement des espaces
+// Le titre ne doit pas contenir uniquement des espaces
 // (le champ vide est déjà traité par Validators.required)
 export function notBlank(): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {
@@ -19,9 +19,8 @@ function todayIso(): string {
   return `${now.getFullYear()}-${month}-${day}`;
 }
 
-// 3.2 : l'échéance doit être >= à aujourd'hui.
-// En modification, une date inchangée reste acceptée (les tâches 3 et 8 sont déjà en retard
-// dans les données : sans cela on ne pourrait plus changer leur priorité).
+// L'échéance doit être supérieure ou égale à aujourd'hui.
+// En modification, la date d'origine reste acceptée (les tâches 3 et 8 sont déjà en retard).
 export function dueDateNotPast(
   originalDate: () => string | null | undefined = () => null
 ): ValidatorFn {
@@ -35,7 +34,7 @@ export function dueDateNotPast(
   };
 }
 
-// 3.3 : validation de groupe : une tâche « Terminé » doit avoir une date d'échéance
+// Validation de groupe : une tâche « Terminé » doit avoir une date d'échéance
 export const doneNeedsDueDate: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
   const status = group.get('status')?.value;
   const dueDate = group.get('dueDate')?.value;

@@ -31,6 +31,11 @@
 
       <div class="mt-4 flex flex-wrap gap-2">
         <a
+          [routerLink]="['/projects', p.id, 'tasks', 'new']"
+          class="rounded border border-green-300 px-3 py-1 text-sm text-green-700 hover:bg-green-50">
+          + Ajouter une tâche
+        </a>
+        <a
           [routerLink]="['/projects', p.id, 'edit']"
           class="rounded border border-amber-300 px-3 py-1 text-sm text-amber-700 hover:bg-amber-50">
           Modifier le projet
@@ -38,11 +43,17 @@
       </div>
     </header>
 
+    <!-- Second router-outlet : les formulaires de tâche s'affichent ici, sous le détail -->
+    <div class="mt-6">
+      <router-outlet />
+    </div>
+
     <h2 class="mb-3 mt-6 text-lg font-bold text-gray-900">Tâches ({{ p.tasks.length }})</h2>
 
     <app-task-list
       [tasks]="p.tasks"
       [users]="users()"
+      [projectId]="p.id"
       (taskStatusChange)="onStatusChange($event)"
       (taskDelete)="onDelete($event)">
     </app-task-list>
