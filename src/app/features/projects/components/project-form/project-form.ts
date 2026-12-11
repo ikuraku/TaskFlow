@@ -1,7 +1,7 @@
-import { Component, computed, effect, input, output } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { AbstractControlDirective, FormsModule, NgForm } from '@angular/forms';
 import { Project } from '../../models/project.model';
+import { Component, computed, effect, input, output, viewChild } from '@angular/core';
 
 type ProjectStatus = Project['status'];
 
@@ -33,6 +33,13 @@ export class ProjectForm {
   cancel = output<void>();
 
   isEdit = computed(() => this.project() !== null);
+
+  private ngForm = viewChild<NgForm>('f');
+
+  // Utilisé par unsavedChangesGuard
+  isDirty(): boolean {
+    return this.ngForm()?.dirty ?? false;
+  }
 
   readonly statuses: ProjectStatus[] = ['En attente', 'En cours', 'Terminé'];
 

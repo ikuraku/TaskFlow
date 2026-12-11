@@ -8,15 +8,21 @@ import { TaskEdit } from './features/projects/components/task-edit/task-edit';
 import { UserList } from './features/users/components/user-list/user-list';
 import { UserDetails } from './features/users/components/user-details/user-details';
 import { FavoritesPage } from './features/favorites/components/favorites-page/favorites-page';
+import { NotFound } from './shared/components/not-found/not-found';
+import { adminGuard } from './core/guards/admin.guard';
+import { unsavedChangesGuard } from './core/guards/unsaved-changes.guard';
+import { projectResolver } from './features/projects/resolvers/project.resolver';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'projects', pathMatch: 'full' },
   { path: 'projects', component: ProjectList },
-  { path: 'projects/new', component: ProjectCreate },
-  { path: 'projects/:id/edit', component: ProjectEdit },
+  { path: 'projects/new', component: ProjectCreate, canDeactivate: [unsavedChangesGuard] },
+  { path: 'projects/:id/edit', component: ProjectEdit, canDeactivate: [unsavedChangesGuard] },
   {
     path: 'projects/:id',
     component: ProjectDetails,
+    resolve: { project: projectResolver },
+    runGuardsAndResolvers: 'always', // recharge le projet au retour d'un formulaire de tâche
     children: [
       { path: 'tasks/new', component: TaskCreate },
       { path: 'tasks/:taskId/edit', component: TaskEdit },
@@ -25,4 +31,12 @@ export const routes: Routes = [
   { path: 'users', component: UserList },
   { path: 'users/:id', component: UserDetails },
   { path: 'favorites', component: FavoritesPage },
+
+  {
+    path: 'admin',
+    canActivate: [adminGuard],
+    loadChildren: () => import('./features/admin/admin.routes').then(m => m.ADMIN_ROUTES),
+  },
+
+  { path: '**', component: NotFound },
 ];

@@ -1,10 +1,10 @@
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import {
+  Component, OnInit, computed, effect, inject, input, linkedSignal, signal, untracked,
+} from '@angular/core';
 import { CurrencyPipe, DatePipe, PercentPipe } from '@angular/common';
-import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
-import { catchError, filter, of, switchMap } from 'rxjs';
+import { RouterLink, RouterOutlet } from '@angular/router';
 import { Project } from '../../models/project.model';
-import { TaskStatusChange } from '../../models/task.model';
+import { Task, TaskStatusChange } from '../../models/task.model';
 import { User } from '../../../users/models/user.model';
 import { TaskList } from '../task-list/task-list';
 import { TaskStatusBadge } from '../../../../shared/components/task-status-badge/task-status-badge';
@@ -24,52 +24,28 @@ export class ProjectDetails implements OnInit {
   private userService = inject(UserService);
   private recentProjects = inject(RecentProjectsService);
   private notifications = inject(NotificationService);
-  private router = inject(Router);
 
-  // Le :id de l'adresse arrive ici grâce à withComponentInputBinding()
-  id = input<string>();
+  // Fourni par le resolver (resolve: { project: projectResolver })
+  project = input.required<Project>();
 
-  // undefined = chargement en cours, null = projet introuvable
-  project = signal<Project | null | undefined>(undefined);
+  // Copie locale des tâches, réinitialisée quand le resolver fournit un nouveau projet
+  tasks = linkedSignal<Task[]>(() => this.project().tasks);
+
   users = signal<User[]>([]);
 
-  // Compteur qui force un rechargement du projet
-  private reloadKey = signal(0);
-
-  doneCount = computed(
-    () => this.project()?.tasks.filter(t => t.status === 'Terminé').length ?? 0
-  );
+  doneCount = computed(() => this.tasks().filter(t => t.status === 'Terminé').length);
 
   completionRate = computed(() => {
-    const total = this.project()?.tasks.length ?? 0;
+    const total = this.tasks().length;
     return total === 0 ? 0 : this.doneCount() / total;
   });
 
   constructor() {
-    // Rechargement à la fin de chaque navigation : au retour d'un formulaire de tâche,
-    // la nouvelle tâche apparaît (remplacé par le resolver à la partie 6)
-    this.router.events
-      .pipe(
-        filter(event => event instanceof NavigationEnd),
-        takeUntilDestroyed()
-      )
-      .subscribe(() => this.reloadKey.update(n => n + 1));
-
-    // Charge le projet quand l'id change ou quand le compteur change
-    toObservable(computed(() => ({ id: this.id(), key: this.reloadKey() })))
-      .pipe(
-        filter((v): v is { id: string; key: number } => !!v.id),
-        switchMap(v =>
-          this.projectService.getProjectById(Number(v.id)).pipe(catchError(() => of(null)))
-        ),
-        takeUntilDestroyed()
-      )
-      .subscribe(project => {
-        this.project.set(project);
-        if (project) {
-          this.recentProjects.add(project); // alimente la barre « Récents »
-        }
-      });
+    // Alimente la barre « Récents » à chaque projet affiché
+    effect(() => {
+      const p = this.project();
+      untracked(() => this.recentProjects.add(p));
+    });
   }
 
   ngOnInit(): void {
@@ -88,15 +64,12 @@ export class ProjectDetails implements OnInit {
     this.notifications.show('Tâche supprimée', 'info');
   }
 
-  // Mise à jour immuable du signal, puis sauvegarde sur le serveur
-  private updateTasks(change: (tasks: Project['tasks']) => Project['tasks']): void {
-    const current = this.project();
-    if (!current) return;
+  // Mise à jour immuable, puis sauvegarde sur le serveur
+  private updateTasks(change: (tasks: Task[]) => Task[]): void {
+    const tasks = change(this.tasks());
+    this.tasks.set(tasks);
 
-    const tasks = change(current.tasks);
-    this.project.set({ ...current, tasks });
-
-    this.projectService.updateTasks(current.id, tasks).subscribe({
+    this.projectService.updateTasks(this.project().id, tasks).subscribe({
       error: () => this.notifications.show('Échec de la sauvegarde sur le serveur', 'error'),
     });
   }
